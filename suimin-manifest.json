@@ -1,0 +1,10 @@
+{
+  "name": "SleepTune - 睡眠・仮眠サポート",
+  "short_name": "SleepTune",
+  "description": "就寝前アンケートによる最適BGMと5分前フェードインアラーム搭載の睡眠サポートアプリ",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#11141c",
+  "theme_color": "#11141c",
+  "orientation": "portrait"
+}

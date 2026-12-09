@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#11141c">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>SleepTune - 睡眠・仮眠サポートアプリ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="manifest" href="suimin-manifest.json">
+    <link rel="stylesheet" href="suimin-style.css">
+</head>
+<body class="zen-maru-gothic-regular">
+    <div class="app-wrapper">
+        <!-- ヘッダー -->
+        <header class="app-header">
+            <div class="brand">
+                <span class="moon-icon">🌙</span>
+                <div>
+                    <h1 class="zen-maru-gothic-bold">SleepTune</h1>
+                    <span id="streak-mini-badge" class="streak-pill">🔥 連続 0日</span>
+                </div>
+            </div>
+            <div class="clock-box">
+                <div id="live-date" class="live-date">----/--/-- (-)</div>
+                <div id="live-clock" class="live-clock">00:00:00</div>
+            </div>
+        </header>
+
+        <!-- ホームナビゲーション（4タブ） -->
+        <nav class="tab-nav" aria-label="メインメニュー">
+            <button class="tab-btn active" data-target="tab-sleep">
+                <span class="tab-icon">🛌</span>
+                <span class="tab-label">睡眠</span>
+            </button>
+            <button class="tab-btn" data-target="tab-nap">
+                <span class="tab-icon">☕</span>
+                <span class="tab-label">仮眠</span>
+            </button>
+            <button class="tab-btn" data-target="tab-record">
+                <span class="tab-icon">📝</span>
+                <span class="tab-label">記録</span>
+            </button>
+            <button class="tab-btn" data-target="tab-analysis">
+                <span class="tab-icon">📊</span>
+                <span class="tab-label">分析</span>
+            </button>
+        </nav>
+
+        <!-- メインコンテンツ -->
+        <main class="main-container">
+            <!-- ==================== [睡眠] タブ ==================== -->
+            <section id="tab-sleep" class="tab-panel active">
+                
+                <!-- ステップ0: 睡眠待機ホーム画面 -->
+                <div id="sleep-start-view" class="card sleep-hero-card">
+                    <div class="hero-moon">🌘</div>
+                    <h2 class="card-title">今夜の睡眠準備をはじめましょう</h2>
+                    <p class="card-subtitle">アンケートに答えると、今の状態に最適な睡眠BGMと、起床5分前から徐々に大きくなるアラームを設定します。</p>
+                    
+                    <div class="survey-mode-selector">
+                        <span class="mode-title">アンケートの詳細度を選択：</span>
+                        <div class="mode-toggle-group">
+                            <label class="mode-radio">
+                                <input type="radio" name="survey_mode" value="normal" checked>
+                                <span>普通（全4問・サクッと）</span>
+                            </label>
+                            <label class="mode-radio">
+                                <input type="radio" name="survey_mode" value="detailed">
+                                <span>細かく（全7問・生活習慣まで分析）</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="button" id="btn-open-survey" class="btn btn-primary btn-lg">
+                        睡眠を開始
+                    </button>
+
+                    <!-- 就寝リマインダー通知設定ボックス -->
+                    <div class="reminder-card-box">
+                        <div class="reminder-header">
+                            <span class="reminder-title">🔔 就寝リマインダー通知</span>
+                            <label class="switch-label">
+                                <input type="checkbox" id="bedtime-reminder-toggle">
+                                <span id="reminder-status-badge" class="reminder-badge">OFF</span>
+                            </label>
+                        </div>
+                        <div class="reminder-controls">
+                            <label for="bedtime-reminder-time">通知時刻：</label>
+                            <input type="time" id="bedtime-reminder-time" class="time-input-sm" value="23:00">
+                            <button type="button" id="btn-test-reminder" class="btn btn-ghost btn-sm">テスト通知</button>
+                        </div>
+                        <p class="reminder-hint">指定時刻になると画面通知と優しいチャイムで就寝を促します。</p>
+                    </div>
+                </div>
+
+                <!-- ステップ1: 1問ずつ表示するアンケート画面 -->
+                <div id="sleep-survey-view" class="card hidden">
+                    <div class="wizard-header">
+                        <span id="wizard-step-label" class="step-badge">質問 1 / 4</span>
+                        <div class="progress-track">
+                            <div id="wizard-progress-bar" class="progress-fill" style="width: 25%;"></div>
+                        </div>
+                    </div>
+
+                    <form id="sleep-survey-form">
+                        <!-- 共通Q1: 気分 -->
+                        <div class="wizard-step" data-qkey="mood">
+                            <h3 class="wizard-question">今の気分・ストレス状態は？</h3>
+                            <p class="wizard-hint">現在の心の状態に近いものを選んでください。</p>
+                            <div class="radio-stack">
+                                <label class="radio-card">
+                                    <input type="radio" name="mood" value="relaxed" checked>
+                                    <span>😌 穏やか・リラックスしている</span>
+                                </label>
+                                <label class="radio-card">
+                                    <input type="radio" name="mood" value="stressed">
+                                    <span>😣 緊張・日中のストレスが残っている</span>
+                                </label>
+                                <label class="radio-card">
+                                    <input type="radio" name="mood" value="anxious">
+                                    <span>🌀 不安・なんとなくモヤモヤする</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 共通Q2: 頭と目 -->
+                        <div class="wizard-step" data-qkey="head">
+                            <h3 class="wizard-question">頭と目の疲れ具合は？</h3>
+                            <p class="wizard-hint">脳の休息に必要な音の周波数を決めます。</p>
+                            <div class="radio-stack">
+                                <label class="radio-card">
+                                    <input type="radio" name="head" value="clear" checked>
+                                    <span>✨ すっきりしている</span>
+                                </label>
+                                <label class="radio-card">
+                                    <input type="radio" name="head" value="overthinking">
+                                    <span>💭 考え事が止まらない</span>
+                                </label>
+                                <label class="radio-card">
+                                    <input type="radio" name="head" value="eyestrain">
+                                    <span>📱 スマホ・PCで目が疲れた</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 共通Q3: 身体 -->
+                        <div class="wizard-step" data-qkey="body">
+                            <h3 class="wizard-question">身体の疲労感は？</h3>
+                            <p class="wizard-hint">身体の緊張をほぐす重低音バランスを調整します。</p>
+                            <div class="radio-stack">
+                                <label class="radio-card">
+                                    <input type="radio" name="body" value="light" checked>
+                                    <span>🚶 軽い・いつも通り</span>
+                                </label>
+                                <label class="radio-card">
+                                    <input type="radio" name="body" value="heavy">
+                                    <span>🔋 ぐったり重だるい</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 詳細モード専用Q4: カフェイン・食事 -->
+                        <div class="wizard-step" data-qkey="caffeine">
+                            <h3 class="wizard-question">夕方以降のカフェイン・食事は？</h3>
+                            <p class="wizard-hint">入眠のしやすさと深い睡眠の割合に影響します。</p>
+                            <div class="radio-stack">
+                                <label class="radio-card">
+                                    <input type="radio" name="caffeine" value="none" checked>
+                                    <span>🍵 控えた・就寝3時間前に食事を終えた</span>
+                                </label>
+                                <label class="radio-card">
+                                    <input type="radio" name="caffeine" value="caffeine">
+                                    <span>☕ カフェイン（コーヒー・緑茶等）を摂った</span>
+                                </label>
+                                <label class="radio-card">
+                                    <input type="radio" name="caffeine" value="late_meal">
+                                    <span>🍜 寝る直前に食事・飲酒をした</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 詳細モード専用Q5: 入浴・体温 -->
+                        <div class="wizard-step" data-qkey="bath">
+                            <h3 class="wizard-question">今夜の入浴と手足の冷えは？</h3>
+                            <p class="wizard-hint">深部体温の低下を促すリラックス音を選定します。</p>
+                            <div class="radio-stack">
+                                <label class="radio-card">
+                                    <input type="radio" name="bath" value="warm_bath" checked>
+                                    <span>🛁 湯船に浸かって身体が温まっている</span>
+                                </label>
+                                <label class="radio-card">
+                                    <input type="radio" name="bath" value="shower">
+                                    <span>🚿 シャワーのみで済ませた</span>
+                                </label>
+                                <label class="radio-card">
+                                    <input type="radio" name="bath" value="cold">
+                                    <span>🧊 手足が冷えている</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 詳細モード専用Q6: 寝室環境 -->
+                        <div class="wizard-step" data-qkey="environment">
+                            <h3 class="wizard-question">現在の寝室の音・光環境は？</h3>
+                            <p class="wizard-hint">環境ノイズを打ち消すマスキング音量を調整します。</p>
+                            <div class="radio-stack">
+                                <label class="radio-card">
+                                    <input type="radio" name="environment" value="quiet" checked>
+                                    <span>🤫 静かで暗い</span>
+                                </label>
+                                <label class="radio-card">
+                                    <input type="radio" name="environment" value="noisy">
+                                    <span>🚗 外の音や生活音が少し気になる</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 最終質問: 起床時刻・アラーム・二度寝防止設定 -->
+                        <div class="wizard-step" data-qkey="alarm_setup">
+                            <h3 class="wizard-question">起床時刻とアラーム・二度寝防止の設定</h3>
+                            <p class="wizard-hint">起床時刻の<strong>5分前から</strong>極小音で鳴り始め、徐々に最大音量へ上がります。</p>
+                            
+                            <div class="setup-grid">
+                                <div class="form-group">
+                                    <label for="alarm-time-input" class="question-label">⏰ 起床目標時刻</label>
+                                    <input type="time" id="alarm-time-input" class="time-input" value="07:00" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="alarm-sound-select" class="question-label">🔔 アラーム音の種類</label>
+                                    <div class="inline-preview-row">
+                                        <select id="alarm-sound-select" class="select-input">
+                                            <option value="gentle_bell" selected>高密度目覚ましベル（確実な起床）</option>
+                                            <option value="morning_chime">朝露の連打チャイム（澄んだ和音）</option>
+                                            <option value="soft_harp">柔らかなハープ（連続アルペジオ）</option>
+                                            <option value="bird_song">小鳥のさえずり（高密度コーラス）</option>
+                                        </select>
+                                        <button type="button" id="btn-preview-alarm" class="btn btn-secondary btn-sm">🔊 試聴</button>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="alarm-stop-mission" class="question-label">🛡️ 二度寝防止（停止条件）</label>
+                                    <select id="alarm-stop-mission" class="select-input">
+                                        <option value="none">なし（ワンタップで停止）</option>
+                                        <option value="math" selected>計算問題（2桁の足し算を1問解く）</option>
+                                        <option value="hold">3秒間ボタン長押しで停止</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="sleep-fadeout-select" class="question-label">🎵 睡眠音楽の自動停止</label>
+                                    <select id="sleep-fadeout-select" class="select-input">
+                                        <option value="15">15分後にフェードアウト</option>
+                                        <option value="30" selected>30分後にフェードアウト</option>
+                                        <option value="60">60分後にフェードアウト</option>
+                                        <option value="0">朝まで流し続ける</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group full-col">
+                                    <label for="alarm-max-volume" class="question-label">
+                                        📢 アラームの最大音量: <span id="alarm-vol-label">95%</span>
+                                    </label>
+                                    <input type="range" id="alarm-max-volume" min="0.4" max="1.0" step="0.05" value="0.95" style="width: 100%;">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ウィザード操作ボタン -->
+                        <div class="wizard-actions">
+                            <button type="button" id="btn-wizard-prev" class="btn btn-ghost">戻る</button>
+                            <button type="button" id="btn-wizard-next" class="btn btn-primary">次へ</button>
+                            <button type="submit" id="btn-wizard-submit" class="btn btn-primary hidden">音楽を流して寝る</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- ステップ2: 睡眠中プレイヤー＆呼吸法ガイド＆アラーム待機画面 -->
+                <div id="sleep-active-view" class="card hidden">
+                    <div class="sleep-meta-top">
+                        <span class="sleep-status-badge">睡眠モード稼働中</span>
+                        <span id="display-sleep-start-time" class="start-time-badge">開始時刻: --:--</span>
+                    </div>
+
+                    <h2 id="selected-sound-title" class="sound-title">深海アンビエント・ドローン</h2>
+                    <p id="selected-sound-desc" class="sound-desc">副交感神経を優位にし、深い眠りへ導く低周波サウンドです。</p>
+
+                    <!-- オーブ（呼吸法ガイド連動） -->
+                    <div class="visualizer-container">
+                        <div id="sound-orb" class="sound-orb playing">
+                            <span id="orb-center-text" class="orb-icon">🎵</span>
+                        </div>
+                    </div>
+
+                    <!-- 4-7-8 呼吸法ガイドパネル -->
+                    <div id="breathing-guide-panel" class="breathing-panel">
+                        <div class="breathing-top-row">
+                            <span class="breathing-title">🫁 4-7-8 入眠呼吸法ガイド</span>
+                            <button type="button" id="btn-toggle-breathing" class="btn btn-secondary btn-sm">
+                                ▶ 呼吸ガイド開始
+                            </button>
+                        </div>
+                        <div id="breathing-instruction" class="breathing-instruction">
+                            寝つきが悪い時は「4秒吸う → 7秒止める → 8秒吐く」の<br>リズムに合わせて呼吸しましょう。
+                        </div>
+                        <div id="breathing-bar-wrap" class="breathing-bar-wrap hidden">
+                            <div id="breathing-phase-bar" class="breathing-phase-bar"></div>
+                        </div>
+                    </div>
+
+                    <div class="player-controls">
+                        <button type="button" id="btn-toggle-sleep-audio" class="btn btn-secondary">
+                            ⏸ 一時停止
+                        </button>
+                        <button type="button" id="btn-night-dimmer" class="btn btn-secondary">
+                            🌑 おやすみ減光画面
+                        </button>
+                    </div>
+
+                    <div class="volume-row-center">
+                        <span>🔈</span>
+                        <input type="range" id="sleep-volume" min="0" max="1" step="0.01" value="0.45">
+                        <span>🔊</span>
+                    </div>
+
+                    <div class="sound-switcher">
+                        <label for="manual-sound-select">睡眠BGM変更：</label>
+                        <select id="manual-sound-select" class="select-input-sm">
+                            <option value="deep_drone">深海アンビエント・ドローン</option>
+                            <option value="pink_rain">穏やかな夜雨・ピンクノイズ</option>
+                            <option value="music_box">星屑のオルゴール</option>
+                            <option value="forest_breeze">静寂の森とせせらぎ</option>
+                        </select>
+                    </div>
+
+                    <div class="alarm-banner">
+                        <div class="alarm-info">
+                            <span class="alarm-label">起床時刻（5分前から徐々に音量アップ）</span>
+                            <div>
+                                <strong id="display-alarm-time" class="alarm-clock-text">07:00</strong>
+                                <span id="display-alarm-prestart" class="alarm-prestart-tag">06:55 鳴動開始</span>
+                            </div>
+                            <div class="alarm-tags-row">
+                                <span id="display-alarm-sound-name" class="alarm-sound-tag">高密度目覚ましベル</span>
+                                <span id="display-mission-tag" class="alarm-sound-tag">🛡️ 計算問題</span>
+                            </div>
+                        </div>
+                        <div id="fadeout-remaining" class="fadeout-text">音楽自動停止まで: 30分</div>
+                    </div>
+
+                    <div class="sleep-action-buttons">
+                        <button type="button" id="btn-wake-up-now" class="btn btn-accent">
+                            ☀️ 起床して記録する
+                        </button>
+                        <button type="button" id="btn-cancel-sleep" class="btn btn-ghost">
+                            キャンセル
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== [仮眠] タブ ==================== -->
+            <section id="tab-nap" class="tab-panel">
+                <div class="card">
+                    <h2 class="card-title">パワーナップ（戦略的仮眠）</h2>
+                    <p class="card-subtitle">短時間の仮眠で脳の疲労をリセットします。</p>
+
+                    <div class="nap-presets">
+                        <button type="button" class="nap-preset-btn active" data-minutes="15">
+                            <strong>15分</strong>
+                            <span>クイック回復</span>
+                        </button>
+                        <button type="button" class="nap-preset-btn" data-minutes="20">
+                            <strong>20分</strong>
+                            <span>王道パワーナップ</span>
+                        </button>
+                        <button type="button" class="nap-preset-btn" data-minutes="30">
+                            <strong>30分</strong>
+                            <span>しっかり休息</span>
+                        </button>
+                        <button type="button" class="nap-preset-btn" data-minutes="90">
+                            <strong>90分</strong>
+                            <span>1睡眠サイクル</span>
+                        </button>
+                    </div>
+
+                    <div class="nap-custom-row">
+                        <label for="nap-custom-minutes">時間（分）：</label>
+                        <input type="number" id="nap-custom-minutes" min="1" max="180" value="15" class="number-input">
+                        <label for="nap-alarm-select">アラーム音：</label>
+                        <select id="nap-alarm-select" class="select-input-sm">
+                            <option value="gentle_bell" selected>高密度目覚ましベル</option>
+                            <option value="morning_chime">朝露の連打チャイム</option>
+                            <option value="soft_harp">柔らかなハープ</option>
+                            <option value="bird_song">小鳥のさえずり</option>
+                        </select>
+                        <button type="button" id="btn-preview-nap-alarm" class="btn btn-secondary btn-sm">🔊 試聴</button>
+                    </div>
+
+                    <div class="nap-bgm-row">
+                        <label class="checkbox-inline">
+                            <input type="checkbox" id="nap-bgm-toggle" checked>
+                            <span>仮眠中も穏やかな環境音（森とせせらぎ）を流す</span>
+                        </label>
+                    </div>
+
+                    <div class="nap-timer-display">
+                        <div id="nap-countdown" class="countdown-text">15:00</div>
+                        <div id="nap-status-text" class="nap-status">待機中</div>
+                    </div>
+
+                    <div class="nap-controls">
+                        <button type="button" id="btn-start-nap" class="btn btn-primary">▶ 仮眠スタート</button>
+                        <button type="button" id="btn-stop-nap" class="btn btn-secondary" disabled>⏹ 中断・リセット</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== [記録] タブ ==================== -->
+            <section id="tab-record" class="tab-panel">
+                <div class="card">
+                    <div class="section-header-row">
+                        <div>
+                            <h2 class="card-title">睡眠・仮眠の履歴</h2>
+                            <p class="card-subtitle">手動での記録追加・編集や、JSONバックアップが可能です。</p>
+                        </div>
+                    </div>
+
+                    <div class="record-toolbar">
+                        <button type="button" id="btn-open-manual-record" class="btn btn-primary btn-sm">＋ 手動で記録追加</button>
+                        <button type="button" id="btn-export-json" class="btn btn-secondary btn-sm">⬇ バックアップ保存</button>
+                        <label class="btn btn-secondary btn-sm file-upload-label">
+                            ⬆ 復元(JSON)
+                            <input type="file" id="input-import-json" accept=".json" hidden>
+                        </label>
+                    </div>
+
+                    <div id="record-list" class="record-list"></div>
+                </div>
+            </section>
+
+            <!-- ==================== [分析] タブ ==================== -->
+            <section id="tab-analysis" class="tab-panel">
+                <div class="card">
+                    <div class="section-header-row">
+                        <div>
+                            <h2 class="card-title">睡眠データ分析＆実績バッジ</h2>
+                            <p class="card-subtitle">睡眠リズムの傾向分析とグレード進化バッジを確認できます。</p>
+                        </div>
+                        <div class="goal-setting-box">
+                            <label for="target-sleep-hours">目標睡眠:</label>
+                            <select id="target-sleep-hours" class="select-input-sm">
+                                <option value="6">6時間</option>
+                                <option value="6.5">6.5時間</option>
+                                <option value="7" selected>7時間</option>
+                                <option value="7.5">7.5時間</option>
+                                <option value="8">8時間</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 多段階グレード進化バッジ一覧 -->
+                    <div class="badges-section">
+                        <div class="badges-header-row">
+                            <h3 class="chart-heading" style="margin-bottom: 0;">🏅 実績バッジ（グレード進化）</h3>
+                            <span id="badge-progress-count" class="badge-count-pill">達成グレード: 0 / 29</span>
+                        </div>
+                        <div id="badges-grid" class="badges-grid"></div>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <span class="stat-title">平均睡眠時間</span>
+                            <strong id="stat-avg-sleep" class="stat-num">--時間--分</strong>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-title">平均目覚め満足度</span>
+                            <strong id="stat-avg-rating" class="stat-num">-.- / 5.0</strong>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-title">就寝リズムの安定度</span>
+                            <strong id="stat-rhythm-stability" class="stat-num-sm">--</strong>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-title">相性の良いサウンド</span>
+                            <strong id="stat-best-sound" class="stat-num-sm">データ不足</strong>
+                        </div>
+                    </div>
+
+                    <div class="chart-wrapper">
+                        <h3 class="chart-heading">直近7回の睡眠時間推移（破線＝目標時間）</h3>
+                        <canvas id="sleepChart" width="600" height="240"></canvas>
+                    </div>
+
+                    <div class="chart-wrapper">
+                        <h3 class="chart-heading">曜日別の平均睡眠傾向（平日 vs 休日バランス）</h3>
+                        <canvas id="weekdayChart" width="600" height="210"></canvas>
+                    </div>
+
+                    <div id="analysis-advice" class="advice-panel">
+                        <h3>💡 パーソナル傾向分析レポート</h3>
+                        <ul id="analysis-insights-list" class="insights-list">
+                            <li>まずは「睡眠」または「仮眠」タブから記録をつけてみましょう。</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ==================== おやすみ減光オーバーレイ（ナイトシールド） ==================== -->
+    <div id="night-dimmer-overlay" class="night-dimmer hidden">
+        <div class="dimmer-content">
+            <div id="dimmer-clock" class="dimmer-clock">00:00</div>
+            <div id="dimmer-breathing-status" class="dimmer-breath-text"></div>
+            <div id="dimmer-alarm-info" class="dimmer-sub">起床アラーム 07:00（06:55から徐々に鳴動）</div>
+            <p class="dimmer-hint">画面の輝度を最小限に抑えています</p>
+            <button type="button" id="btn-exit-dimmer" class="btn btn-ghost btn-sm dimmer-exit-btn">
+                画面の減光を解除する
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== アラーム鳴動＆二度寝防止ミッションモーダル ==================== -->
+    <div id="alarm-modal" class="modal-overlay hidden">
+        <div class="modal-box">
+            <div class="alarm-ring-icon">⏰</div>
+            <h2 id="modal-alarm-title">おはようございます</h2>
+            <p id="modal-alarm-desc">起床時刻になりました。</p>
+            <div id="modal-volume-meter" class="volume-ramp-badge">音量フェードイン中...</div>
+            <div id="modal-time-summary" class="modal-time-pill">睡眠時間帯: 23:30 → 07:00</div>
+
+            <!-- 二度寝防止ミッションエリア -->
+            <div id="mission-box" class="mission-box hidden">
+                <div class="mission-badge">🛡️ 二度寝防止ミッション</div>
+                
+                <!-- 計算ミッション -->
+                <div id="mission-math-ui" class="hidden">
+                    <p id="math-question-text" class="math-question">18 + 27 = ?</p>
+                    <div class="math-input-row">
+                        <input type="number" id="math-answer-input" class="number-input" placeholder="答えを入力">
+                        <button type="button" id="btn-check-math" class="btn btn-primary btn-sm">解答する</button>
+                    </div>
+                    <p id="math-feedback" class="math-feedback"></p>
+                </div>
+
+                <!-- 3秒長押しミッション -->
+                <div id="mission-hold-ui" class="hidden">
+                    <p class="hold-desc">下のボタンを<strong>3秒間押し続ける</strong>と解除されます</p>
+                    <button type="button" id="btn-hold-unlock" class="btn btn-secondary btn-full hold-btn">
+                        👆 ここを3秒間長押しする
+                    </button>
+                    <div class="hold-progress-track">
+                        <div id="hold-progress-fill" class="hold-progress-fill"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rating-section">
+                <label>目覚めのスッキリ度はいかがですか？</label>
+                <div class="rating-buttons" id="wake-rating-group">
+                    <button type="button" class="rate-btn" data-rate="1">1 😫</button>
+                    <button type="button" class="rate-btn" data-rate="2">2 😪</button>
+                    <button type="button" class="rate-btn" data-rate="3">3 😐</button>
+                    <button type="button" class="rate-btn active" data-rate="4">4 🙂</button>
+                    <button type="button" class="rate-btn" data-rate="5">5 ✨</button>
+                </div>
+            </div>
+
+            <div class="modal-action-stack">
+                <button type="button" id="btn-stop-alarm-save" class="btn btn-primary btn-full">
+                    ☀️ 起床して記録を保存
+                </button>
+                <button type="button" id="btn-snooze-alarm" class="btn btn-secondary btn-full">
+                    💤 あと5分寝る（スヌーズ）
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 手動追加・編集モーダル ==================== -->
+    <div id="edit-record-modal" class="modal-overlay hidden">
+        <div class="modal-box text-left">
+            <h2 id="edit-modal-title" class="card-title">記録の手動追加</h2>
+            <form id="edit-record-form">
+                <input type="hidden" id="edit-rec-id">
+                
+                <div class="form-group">
+                    <label class="question-label">種別</label>
+                    <select id="edit-rec-type" class="select-input">
+                        <option value="sleep">睡眠</option>
+                        <option value="nap">仮眠</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="question-label">日付（起床日）</label>
+                    <input type="date" id="edit-rec-date" class="time-input" required>
+                </div>
+
+                <div class="setup-grid">
+                    <div class="form-group">
+                        <label class="question-label">開始時刻（就寝）</label>
+                        <input type="time" id="edit-rec-start" class="time-input" value="23:30" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="question-label">終了時刻（起床）</label>
+                        <input type="time" id="edit-rec-end" class="time-input" value="07:00" required>
+                    </div>
+                </div>
+
+                <div class="setup-grid">
+                    <div class="form-group">
+                        <label class="question-label">使用BGM</label>
+                        <select id="edit-rec-sound" class="select-input">
+                            <option value="deep_drone">深海アンビエント</option>
+                            <option value="pink_rain">夜雨・ピンクノイズ</option>
+                            <option value="music_box">星屑のオルゴール</option>
+                            <option value="forest_breeze">静寂の森とせせらぎ</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="question-label">スッキリ度 (1〜5)</label>
+                        <select id="edit-rec-rating" class="select-input">
+                            <option value="5">5 ✨ 最高</option>
+                            <option value="4" selected>4 🙂 良い</option>
+                            <option value="3">3 😐 普通</option>
+                            <option value="2">2 😪 眠い</option>
+                            <option value="1">1 😫 悪い</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="wizard-actions">
+                    <button type="button" id="btn-close-edit-modal" class="btn btn-ghost">キャンセル</button>
+                    <button type="submit" class="btn btn-primary">保存する</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="suimin-app.js"></script>
+</body>
+</html>
